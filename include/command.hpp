@@ -14,4 +14,4 @@ bool isPositiveInteger(const std::string& str, unsigned int& outValue);
 bool isValidUsername(const std::string& username);
 bool isValidEmail(const std::string& email);
 
-} // namespace chronicle
+} 

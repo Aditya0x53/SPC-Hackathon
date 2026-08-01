@@ -29,7 +29,6 @@ bool isValidEmail(const std::string& email) {
 }
 
 ParseResult parseWorldCommand(const std::string& input, Command& outCommand) {
-    // Clear output command
     outCommand = Command{};
     outCommand.type = CommandType::WORLD;
 

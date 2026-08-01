@@ -1,36 +1,35 @@
+# Compiler and flags
 CXX      := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -pedantic -O2
-INCLUDES := -Iinclude
+CXXFLAGS := -std=c++20 -Wall -Wextra -Werror -pedantic -O2 -Iinclude
 
-# Directories
+# Targets and paths
+TARGET   := chronicle
 SRC_DIR  := src
 OBJ_DIR  := obj
-BIN_DIR  := .
 
-# Target executable name (Fixed: removed leading slash)
-TARGET   := chronicle
-
-# Find all source files and generate object file paths
+# Source files and corresponding object files
 SRCS     := $(wildcard $(SRC_DIR)/*.cpp)
-OBJS     := $(SRCS:$(SRC_DIR)/%.cpp=$(OBJ_DIR)/%.o)
+OBJS     := $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(SRCS))
 
-# Default rule (runs when you type 'make')
+# Default target
 all: $(TARGET)
 
+# Link object files to create the main binary
 $(TARGET): $(OBJS)
-	@mkdir -p $(BIN_DIR)
-	$(CXX) $(CXXFLAGS) $(OBJS) -o $(TARGET)
-	@echo "Build successful! Executable created at: $(TARGET)"
+	$(CXX) $(CXXFLAGS) $^ -o $@
+	@echo "Build successful! Executable created at: ./$@"
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
-	@mkdir -p $(OBJ_DIR)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+# Compile source files into object files
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+# Create object directory if it doesn't exist
+$(OBJ_DIR):
+	mkdir -p $(OBJ_DIR)
+
+# Clean up build artifacts
 clean:
 	rm -rf $(OBJ_DIR) $(TARGET)
-	@echo "Cleaned up object files and executables."
+	@echo "Cleaned build directory."
 
-run: all
-	./$(TARGET)
-
-.PHONY: all clean run
+.PHONY: all clean

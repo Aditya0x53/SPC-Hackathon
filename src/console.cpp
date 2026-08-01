@@ -5,13 +5,16 @@
 #include <string>
 #include <string_view>
 
-
-AppState handle_system_command(std::string_view command) {
-    if (command == ".quit") {
+AppState handle_system_command(std::string_view command, WorldState& world)
+{
+    if (command == ".quit")
+    {
+        world.flush();
         return AppState::QUIT;
     }
 
-    if (command == ".help") {
+    if (command == ".help")
+    {
         std::cout << "  .quit       Shut down the world engine\n"
                   << "  .help       Show this message\n"
                   << "  .version    Show engine version\n"
@@ -19,14 +22,24 @@ AppState handle_system_command(std::string_view command) {
         return AppState::RUNNING;
     }
 
-    if (command == ".version") {
+    if (command == ".version")
+    {
         std::cout << "Chronicle v0.1 — Ironhold World Engine\n";
         return AppState::RUNNING;
     }
 
-    if (command == ".status") {
-        // TODO: Could show actual world status, but for now keep as per M1 spec
-        std::cout << "World: offline\n";
+    if (command == ".status")
+    {
+        if (world.isPersistent())
+        {
+            std::cout << "World: online — " << world.getFilename()
+                      << " (" << world.getPlayerCount() << " entities, "
+                      << world.getPageCount() << " pages)\n";
+        }
+        else
+        {
+            std::cout << "World: offline\n";
+        }
         return AppState::RUNNING;
     }
 
@@ -34,45 +47,59 @@ AppState handle_system_command(std::string_view command) {
     return AppState::UNKNOWN;
 }
 
-int main() {
-    InputBuffer buffer;
+int main(int argc, char* argv[])
+{
+    std::string db_file = "";
+    if (argc > 1)
+    {
+        db_file = argv[1];
+    }
+
+    WorldState world(db_file); // Instantiate with file argument
+    InputBuffer buffer; 
     std::string line;
-    WorldState world;  // Our in-memory world state
 
-
-    while (true) {
+    while (true)
+    {
         std::cout << "ironhold> " << std::flush;
 
-        if (!std::getline(std::cin, line)) {
-
+        if (!std::getline(std::cin, line))
+        {
+            world.flush();
             break;
         }
 
         buffer.set_input(line);
-        if (buffer.is_empty()) {
+        if (buffer.is_empty())
+        {
             continue;
         }
 
         std::string_view cmd = buffer.get_command();
 
-
-        if (!cmd.empty() && cmd.front() == '.'){
-            AppState state = handle_system_command(cmd);
-            if (state == AppState::QUIT) {
+        if (!cmd.empty() && cmd.front() == '.')
+        {
+            AppState state = handle_system_command(cmd, world);
+            if (state == AppState::QUIT)
+            {
                 break;
             }
         }
-        else {
+        else
+        {
             // Handle WORLD command
             Command parsedCmd;
             ParseResult parseResult = chronicle::parseWorldCommand(std::string(cmd), parsedCmd);
-            if (parseResult == ParseResult::SUCCESS) {
+            if (parseResult == ParseResult::SUCCESS)
+            {
                 ExecResult execResult = chronicle::executeWorldCommand(parsedCmd, world);
-                if (execResult == ExecResult::FAILURE) {
-                    // Error already printed inside executeWorldCommand
-                    // Optionally we could add a generic message
+                if (execResult == ExecResult::FAILURE)
+                {
+                    // Error output is handled within executeWorldCommand
                 }
-            } else {
+            }
+            else
+            {
                 std::cout << "Error: Invalid command syntax.\n";
                 std::cout << "Usage: SPAWN PLAYER <id> <username> <email>\n";
                 std::cout << "       LIST PLAYERS\n";
