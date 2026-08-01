@@ -2,12 +2,41 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
+#include <optional>
 
 
 enum class AppState {
     RUNNING,
     QUIT,
     UNKNOWN
+};
+
+
+enum class CommandType {
+    WORLD,
+    SYSTEM
+};
+
+
+enum class ParseResult {
+    SUCCESS,
+    SYNTAX_ERROR
+};
+
+
+enum class ExecResult {
+    SUCCESS,
+    FAILURE
+};
+
+
+struct Command {
+    CommandType type;
+    std::string raw; // original input
+    // For WORLD commands: we can store subcommand and args
+    std::string subcommand; // e.g., "SPAWN", "LIST"
+    std::vector<std::string> args; // tokenized arguments
 };
 
 
@@ -20,6 +49,23 @@ public:
         }
         const auto end = str.find_last_not_of(" \t\n\r\f\v");
         return str.substr(start, end - start + 1);
+    }
+
+    static std::vector<std::string> split(std::string_view str, char delimiter = ' ') {
+        std::vector<std::string> tokens;
+        size_t start = 0;
+        size_t end = str.find(delimiter);
+        while (end != std::string_view::npos) {
+            if (start != end) { // avoid empty tokens
+                tokens.push_back(std::string(str.substr(start, end - start)));
+            }
+            start = end + 1;
+            end = str.find(delimiter, start);
+        }
+        if (start < str.length()) {
+            tokens.push_back(std::string(str.substr(start)));
+        }
+        return tokens;
     }
 };
 
